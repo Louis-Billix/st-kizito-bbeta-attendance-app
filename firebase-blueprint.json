@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "Learner": {
+      "title": "Learner",
+      "description": "Enrolled or former learner profile stored without parent phone or personal contact PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["stk-bbeta"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reg": { "type": "string", "maxLength": 40 },
+        "cls": { "type": "string", "enum": ["Baby", "Middle", "Top", "P1", "P2", "P3", "P4", "P5", "P6", "P7"] },
+        "type": { "type": "string", "enum": ["Day", "Boarding"] },
+        "gender": { "type": "string", "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "manual": { "type": "boolean" },
+        "hasPhoto": { "type": "boolean" },
+        "srcName": { "type": "string", "maxLength": 120 },
+        "srcReg": { "type": "string", "maxLength": 40 },
+        "srcCls": { "type": "string", "maxLength": 10 },
+        "srcType": { "type": "string", "maxLength": 10 },
+        "srcGender": { "type": "string", "maxLength": 20 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "name", "reg", "cls", "type", "gender", "active", "manual", "hasPhoto", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "LearnerPhoto": {
+      "title": "LearnerPhoto",
+      "description": "Compact resized portrait thumbnail stored separately from learner roster documents.",
+      "type": "object",
+      "properties": {
+        "learnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "enum": ["stk-bbeta"] },
+        "photoData": { "type": "string", "minLength": 1, "maxLength": 60000 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["learnerId", "schoolId", "photoData", "updatedBy", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Single learner attendance mark for a specific date and session (day or night preps).",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string", "enum": ["stk-bbeta"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "ses": { "type": "string", "enum": ["day", "preps"] },
+        "learnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["P", "A"] },
+        "cls": { "type": "string", "enum": ["Baby", "Middle", "Top", "P1", "P2", "P3", "P4", "P5", "P6", "P7"] },
+        "type": { "type": "string", "enum": ["Day", "Boarding"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reg": { "type": "string", "maxLength": 40 },
+        "at": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "date", "ses", "learnerId", "status", "cls", "type", "name", "reg", "at", "updatedBy", "updatedByName", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Live school update or announcement shared among unlocked school sessions.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string", "enum": ["stk-bbeta"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["General", "Academic", "Boarding", "Urgent"] },
+        "pinned": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "title", "body", "category", "pinned", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "SchoolMeta": {
+      "title": "SchoolMeta",
+      "description": "Shared operational metadata such as the latest School System import timestamp.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string", "enum": ["stk-bbeta"] },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "lastImported": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "schoolName", "lastImported", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/learners/{learnerId}": {
+      "schema": { "$ref": "#/entities/Learner" },
+      "description": "School learner roster accessible only to authenticated school staff."
+    },
+    "/learnerPhotos/{learnerId}": {
+      "schema": { "$ref": "#/entities/LearnerPhoto" },
+      "description": "Separate compact photo thumbnails for learners."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Per-learner, per-date, per-session attendance marks keyed by {date}_{ses}_{learnerId}."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Live school updates and announcements shared among staff."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/SchoolMeta" },
+      "description": "Operational metadata such as last roster import date."
+    }
+  }
+}

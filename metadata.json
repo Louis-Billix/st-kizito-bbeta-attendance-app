@@ -1,0 +1,6 @@
+{
+  "name": "St Kizito Bbeta Primary School Attendance",
+  "description": "Installable attendance management app for St Kizito Bbeta Primary School staff to record day and night-prep attendance, manage learners, view history, share school updates, and back up records.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

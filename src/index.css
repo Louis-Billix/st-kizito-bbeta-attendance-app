@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-navy: #12355b;
+  --color-navy-deep: #0b223d;
+  --color-lake: #1f6f8b;
+  --color-gold: #f2b134;
+  --color-gold-ink: #3b2a00;
+  --color-surface: #eaf1f6;
+  --color-line: #c9d7e2;
+  --color-ok: #2e7d4f;
+  --color-no: #b3261e;
+  --color-preps: #3b3b98;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface);
+    color: #17202a;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input, select, textarea, button {
+    font: inherit;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Scrollbar subtlety for horizontal class strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Clean print layout for St Kizito Bbeta attendance reports */
+@media screen {
+  #print-root {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11px !important;
+  }
+  #app-shell {
+    display: none !important;
+  }
+  #print-root {
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  #print-root table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+    page-break-inside: auto;
+  }
+  #print-root tr {
+    page-break-inside: avoid;
+  }
+  #print-root th,
+  #print-root td {
+    border: 1px solid #9aa8b6;
+    padding: 5px 7px;
+    text-align: left;
+  }
+  #print-root th {
+    background: #eef3f7 !important;
+    color: #12355b !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

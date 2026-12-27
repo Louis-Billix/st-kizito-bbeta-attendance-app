@@ -1,0 +1,236 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Requires sign-in via the single shared staff account configured in Firebase Auth.
+    // Keep public sign-up disabled and create only the single shared account in Console.
+    function isSchoolStaff() {
+      return request.auth != null;
+    }
+
+    function isValidSchoolId(val) {
+      return val is string && val == 'stk-bbeta';
+    }
+
+    function isValidDate(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidClass(c) {
+      return c is string && c in ['Baby', 'Middle', 'Top', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+    }
+
+    function isValidType(t) {
+      return t is string && t in ['Day', 'Boarding'];
+    }
+
+    function isValidSession(s) {
+      return s is string && s in ['day', 'preps'];
+    }
+
+    function isValidAttendanceStatus(s) {
+      return s is string && s in ['P', 'A'];
+    }
+
+    function isValidOptionalSrcString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidLearner(data, learnerId) {
+      return data.keys().hasAll(['id', 'schoolId', 'name', 'reg', 'cls', 'type', 'gender', 'active', 'manual', 'hasPhoto', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'schoolId', 'name', 'reg', 'cls', 'type', 'gender', 'active', 'manual', 'hasPhoto', 'srcName', 'srcReg', 'srcCls', 'srcType', 'srcGender', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == learnerId && isValidId(data.id)
+        && isValidSchoolId(data.schoolId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.reg is string && data.reg.size() <= 40
+        && isValidClass(data.cls)
+        && isValidType(data.type)
+        && data.gender is string && data.gender.size() <= 20
+        && data.active is bool
+        && data.manual is bool
+        && data.hasPhoto is bool
+        && isValidOptionalSrcString(data, 'srcName', 120)
+        && isValidOptionalSrcString(data, 'srcReg', 40)
+        && isValidOptionalSrcString(data, 'srcCls', 10)
+        && isValidOptionalSrcString(data, 'srcType', 10)
+        && isValidOptionalSrcString(data, 'srcGender', 20)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLearnerPhoto(data, learnerId) {
+      return data.keys().hasAll(['learnerId', 'schoolId', 'photoData', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['learnerId', 'schoolId', 'photoData', 'updatedBy', 'updatedAt'])
+        && data.learnerId is string && data.learnerId == learnerId && isValidId(data.learnerId)
+        && isValidSchoolId(data.schoolId)
+        && data.photoData is string && data.photoData.size() >= 1 && data.photoData.size() <= 60000
+        && data.photoData.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data, recordId) {
+      return data.keys().hasAll(['schoolId', 'date', 'ses', 'learnerId', 'status', 'cls', 'type', 'name', 'reg', 'at', 'updatedBy', 'updatedByName', 'updatedAt'])
+        && data.keys().hasOnly(['schoolId', 'date', 'ses', 'learnerId', 'status', 'cls', 'type', 'name', 'reg', 'at', 'updatedBy', 'updatedByName', 'updatedAt'])
+        && isValidSchoolId(data.schoolId)
+        && isValidDate(data.date)
+        && isValidSession(data.ses)
+        && isValidId(data.learnerId)
+        && recordId == (data.date + '_' + data.ses + '_' + data.learnerId)
+        && isValidAttendanceStatus(data.status)
+        && isValidClass(data.cls)
+        && isValidType(data.type)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.reg is string && data.reg.size() <= 40
+        && data.at is number && data.at > 0
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['schoolId', 'title', 'body', 'category', 'pinned', 'authorUid', 'authorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['schoolId', 'title', 'body', 'category', 'pinned', 'authorUid', 'authorName', 'createdAt', 'updatedAt'])
+        && isValidSchoolId(data.schoolId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.category is string && data.category in ['General', 'Academic', 'Boarding', 'Urgent']
+        && data.pinned is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeta(data) {
+      return data.keys().hasAll(['schoolId', 'schoolName', 'lastImported', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['schoolId', 'schoolName', 'lastImported', 'updatedBy', 'updatedAt'])
+        && isValidSchoolId(data.schoolId)
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 100
+        && data.lastImported is string && data.lastImported.size() <= 64
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- /learners/{learnerId} ----------
+    match /learners/{learnerId} {
+      allow get: if isSchoolStaff() && isValidId(learnerId);
+      allow list: if isSchoolStaff() && existing().schoolId == 'stk-bbeta';
+      allow create: if isSchoolStaff()
+        && isValidId(learnerId)
+        && isValidLearner(incoming(), learnerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSchoolStaff()
+        && isValidId(learnerId)
+        && isValidLearner(incoming(), learnerId)
+        && incoming().id == existing().id
+        && incoming().schoolId == existing().schoolId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'reg', 'cls', 'type', 'gender', 'active', 'manual', 'hasPhoto',
+          'srcName', 'srcReg', 'srcCls', 'srcType', 'srcGender', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isSchoolStaff() && isValidId(learnerId);
+    }
+
+    // ---------- /learnerPhotos/{learnerId} ----------
+    match /learnerPhotos/{learnerId} {
+      allow get: if isSchoolStaff() && isValidId(learnerId);
+      allow list: if isSchoolStaff() && existing().schoolId == 'stk-bbeta';
+      allow create: if isSchoolStaff()
+        && isValidId(learnerId)
+        && isValidLearnerPhoto(incoming(), learnerId)
+        && incoming().updatedAt == request.time
+        && (
+          exists(/databases/$(database)/documents/learners/$(learnerId))
+          || existsAfter(/databases/$(database)/documents/learners/$(learnerId))
+        );
+      allow update: if isSchoolStaff()
+        && isValidId(learnerId)
+        && isValidLearnerPhoto(incoming(), learnerId)
+        && incoming().learnerId == existing().learnerId
+        && incoming().schoolId == existing().schoolId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['photoData', 'updatedBy', 'updatedAt']);
+      allow delete: if isSchoolStaff() && isValidId(learnerId);
+    }
+
+    // ---------- /attendance/{recordId} ----------
+    match /attendance/{recordId} {
+      allow get: if isSchoolStaff() && isValidId(recordId);
+      allow list: if isSchoolStaff() && existing().schoolId == 'stk-bbeta';
+      allow create: if isSchoolStaff()
+        && isValidId(recordId)
+        && isValidAttendance(incoming(), recordId)
+        && incoming().updatedAt == request.time;
+      allow update: if isSchoolStaff()
+        && isValidId(recordId)
+        && isValidAttendance(incoming(), recordId)
+        && incoming().schoolId == existing().schoolId
+        && incoming().date == existing().date
+        && incoming().ses == existing().ses
+        && incoming().learnerId == existing().learnerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cls', 'type', 'name', 'reg', 'at', 'updatedBy', 'updatedByName', 'updatedAt']);
+      allow delete: if isSchoolStaff() && isValidId(recordId);
+    }
+
+    // ---------- /announcements/{announcementId} ----------
+    match /announcements/{announcementId} {
+      allow get: if isSchoolStaff() && isValidId(announcementId);
+      allow list: if isSchoolStaff() && existing().schoolId == 'stk-bbeta';
+      allow create: if isSchoolStaff()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSchoolStaff()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().schoolId == existing().schoolId
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'pinned', 'authorName', 'updatedAt']);
+      allow delete: if isSchoolStaff() && isValidId(announcementId);
+    }
+
+    // ---------- /meta/{docId} ----------
+    match /meta/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow create: if isSchoolStaff()
+        && isValidId(docId)
+        && isValidMeta(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isSchoolStaff()
+        && isValidId(docId)
+        && isValidMeta(incoming())
+        && incoming().schoolId == existing().schoolId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'lastImported', 'updatedBy', 'updatedAt']);
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+  }
+}
