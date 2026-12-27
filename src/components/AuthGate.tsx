@@ -2,7 +2,7 @@ import {useState, type FormEvent} from 'react';
 import {Eye, EyeOff, Lock, WifiOff} from 'lucide-react';
 import {unlockWithSharedPassword} from '../firebase';
 import {useOnlineStatus} from '../hooks/useOnlineStatus';
-import {SCHOOL_MOTTO, SCHOOL_NAME} from '../types';
+import {assetUrl, SCHOOL_MOTTO, SCHOOL_NAME} from '../types';
 import {PWAInstallButton} from './PWAInstallButton';
 
 interface AuthGateProps {
@@ -61,7 +61,7 @@ export function AuthGate({loading = false}: AuthGateProps) {
       {/* Subtle campus photo backdrop with deep navy gradient */}
       <div
         className="absolute inset-0 bg-cover bg-center opacity-25 pointer-events-none"
-        style={{backgroundImage: "url('/school-campus.jpg')"}}
+        style={{backgroundImage: `url('${assetUrl('school-campus.jpg')}')`}}
         aria-hidden="true"
       />
       <div
@@ -85,7 +85,7 @@ export function AuthGate({loading = false}: AuthGateProps) {
         <div className="w-full max-w-md bg-white rounded-2xl border border-[#c9d7e2] shadow-2xl overflow-hidden">
           <div className="bg-gradient-to-r from-[#12355b] to-[#1f6f8b] text-white px-6 py-5 border-b-4 border-[#f2b134] flex items-center gap-4">
             <img
-              src="/school-badge.png"
+              src={assetUrl('school-badge.png')}
               alt={`${SCHOOL_NAME} badge`}
               className="w-16 h-16 rounded-full bg-white object-contain p-1 shrink-0 shadow-sm"
             />

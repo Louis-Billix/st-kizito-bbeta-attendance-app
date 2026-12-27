@@ -24,8 +24,12 @@ export function PWAInstallButton({variant = 'header'}: PWAInstallButtonProps) {
 
   const handleClick = async () => {
     if (canInstallNatively) {
-      const outcome = await promptInstall();
-      if (outcome !== 'unavailable') return;
+      try {
+        const outcome = await promptInstall();
+        if (outcome !== 'unavailable') return;
+      } catch {
+        // Fall through to the manual install instructions modal.
+      }
     }
     setShowGuide(true);
   };

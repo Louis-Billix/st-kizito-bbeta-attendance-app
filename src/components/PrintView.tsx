@@ -1,4 +1,4 @@
-import {SCHOOL_NAME} from '../types';
+import {assetUrl, SCHOOL_NAME} from '../types';
 import type {PrintableReport} from '../views/RecordsView';
 
 interface PrintViewProps {
@@ -12,7 +12,7 @@ export function PrintView({report}: PrintViewProps) {
     <div id="print-root" className="p-2">
       <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-[#12355b]">
         <img
-          src="/school-badge.png"
+          src={assetUrl('school-badge.png')}
           alt=""
           className="w-12 h-12 object-contain"
         />

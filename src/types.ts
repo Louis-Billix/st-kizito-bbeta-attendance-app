@@ -2,6 +2,12 @@ export const SCHOOL_ID = 'stk-bbeta';
 export const SCHOOL_NAME = 'St Kizito Bbeta Primary School';
 export const SCHOOL_MOTTO = 'Education is Wealth';
 
+export function assetUrl(file: string): string {
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  return `${normalizedBase}${file.replace(/^\/+/, '')}`;
+}
+
 export const CLASSES = [
   'Baby',
   'Middle',

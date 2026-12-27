@@ -36,6 +36,7 @@ import {ToastStack, type ToastItem, type ToastTone} from './components/Toast';
 import {auth, db, handleFirestoreError, OperationType, testConnection} from './firebase';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
 import {
+  assetUrl,
   attendanceDocId,
   formatNiceDate,
   generateRecordId,
@@ -219,7 +220,7 @@ function AppContent() {
     const attQ = query(
       collection(db, 'attendance'),
       where('schoolId', '==', SCHOOL_ID),
-      limit(15000)
+      limit(10000)
     );
     const unsubAtt = onSnapshot(
       attQ,
@@ -1128,7 +1129,7 @@ function AppContent() {
               className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer shrink"
             >
               <img
-                src="/school-badge.png"
+                src={assetUrl('school-badge.png')}
                 alt={`${SCHOOL_NAME} badge`}
                 className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white object-contain p-0.5 shrink-0"
               />

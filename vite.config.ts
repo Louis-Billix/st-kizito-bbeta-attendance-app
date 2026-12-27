@@ -5,24 +5,55 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+function normalizeBase(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '/') return '/';
+  const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+function resolveBase(): string {
+  const args = process.argv;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith('--base=')) {
+      return normalizeBase(arg.slice('--base='.length));
+    }
+    if (arg === '--base' && args[i + 1]) {
+      return normalizeBase(args[i + 1]);
+    }
+  }
+  return normalizeBase(process.env.VITE_BASE_PATH || '/');
+}
+
 export default defineConfig(() => {
+  const base = resolveBase();
+  const asset = (file: string) => `${base}${file.replace(/^\/+/, '')}`;
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: 'auto',
+        base,
+        scope: base,
         includeAssets: [
           'favicon.png',
           'apple-touch-icon.png',
           'school-badge.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
           'school-badge.jpg',
           'school-campus.jpg',
         ],
         manifest: {
-          id: '/',
-          start_url: '/',
-          scope: '/',
+          id: base,
+          start_url: base,
+          scope: base,
           name: 'St Kizito Bbeta Primary School Attendance',
           short_name: 'SKB Attend',
           description:
@@ -35,19 +66,19 @@ export default defineConfig(() => {
           categories: ['education', 'productivity'],
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: asset('pwa-192x192.png'),
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: asset('pwa-512x512.png'),
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: asset('pwa-maskable-512x512.png'),
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -58,7 +89,7 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,png,jpg,svg,ico,woff2}'],
           globIgnores: ['assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          navigateFallback: '/index.html',
+          navigateFallback: asset('index.html'),
           navigateFallbackDenylist: [/^\/api/, /^\/__/],
           cleanupOutdatedCaches: true,
           runtimeCaching: [
