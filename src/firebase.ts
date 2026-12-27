@@ -14,7 +14,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 // Fixed internal account identifier paired with the single shared password configured
 // in Firebase Authentication. Keep this value out of the UI and public instructions.
 // Never hard-code the password anywhere in client files.
-const INTERNAL_STAFF_EMAIL = 'staff-access@stkizitobbeta.internal';
+const INTERNAL_STAFF_EMAIL = 'stkizitobbeta@gmail.com';
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 

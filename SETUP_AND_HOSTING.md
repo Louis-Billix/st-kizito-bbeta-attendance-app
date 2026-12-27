@@ -14,13 +14,15 @@ Anyone can open the public app link and reach the **password-only** screen. Ther
 
 ---
 
-## 2. Create the Single Hidden Shared Staff Account (One Time)
+## 2. Ensure the Single Fixed School Account Exists (One Time)
 
-1. Open `src/firebase.ts` locally and copy the exact value assigned to `INTERNAL_STAFF_EMAIL`. *(Do not publish this internal identifier in the app UI or public handouts.)*
+A Firebase Authentication **Email/Password** user must exist for the fixed school address configured in `src/firebase.ts` (`INTERNAL_STAFF_EMAIL`).
+
+1. Open `src/firebase.ts` locally and copy the exact value assigned to `INTERNAL_STAFF_EMAIL`. *(Keep this address out of the app UI and public handouts.)*
 2. In **Firebase Console → Build → Authentication → Users**, click **Add user**.
-3. Paste that internal identifier into the **Email** box.
+3. Enter that fixed school address into the **Email** box.
 4. Type your chosen strong **shared school password** into the **Password** box and click **Add user**.
-5. Do **not** create extra accounts or enable self-registration. This single account is shared behind the password screen.
+5. Do **not** create extra accounts or enable self-registration. This single account is shared behind the password-only screen.
 
 > **Do not put the password in any code file.** The password is entered only in the Firebase Console and typed by authorized staff when opening the app.
 
