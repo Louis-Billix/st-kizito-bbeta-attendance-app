@@ -87,7 +87,17 @@ export interface AttendanceRecord {
   updatedAt?: unknown;
 }
 
+export interface Attachment {
+  name: string;
+  url?: string;
+  fileId?: string;
+  chunks?: number;
+  type?: string;
+  size?: number;
+}
+
 export interface Announcement {
+  attachments?: Attachment[];
   id: string;
   schoolId: string;
   title: string;

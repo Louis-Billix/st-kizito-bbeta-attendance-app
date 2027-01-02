@@ -67,6 +67,8 @@ import {LearnersView, type SaveLearnerInput} from './views/LearnersView';
 import {MarkView} from './views/MarkView';
 import {RecordsView, type PrintableReport} from './views/RecordsView';
 import {SettingsView, type BackupClash} from './views/SettingsView';
+import {SettingsGate} from './components/SettingsGate';
+import type {Attachment} from './types';
 import {UpdatesView} from './views/UpdatesView';
 
 const DRAFT_STORAGE_KEY = 'skb_attendance_drafts_v1';
@@ -549,6 +551,7 @@ function AppContent() {
       category: AnnouncementCategory;
       pinned: boolean;
       authorName: string;
+      attachments: Attachment[];
     }) => {
       if (!authUser) return;
       const id = generateRecordId('ann');
@@ -561,6 +564,7 @@ function AppContent() {
           pinned: data.pinned,
           authorUid: authUser.uid,
           authorName: data.authorName.slice(0, 80) || 'School Staff',
+          attachments: data.attachments,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -587,6 +591,7 @@ function AppContent() {
         category: AnnouncementCategory;
         pinned: boolean;
         authorName: string;
+        attachments: Attachment[];
       }
     ) => {
       try {
@@ -596,6 +601,7 @@ function AppContent() {
           category: data.category,
           pinned: data.pinned,
           authorName: data.authorName.slice(0, 80) || 'School Staff',
+          attachments: data.attachments,
           updatedAt: serverTimestamp(),
         });
         const status = await confirmServerSync();
@@ -1273,6 +1279,7 @@ function AppContent() {
           )}
 
           {view === 'set' && (
+            <SettingsGate>
             <SettingsView
               learners={learners}
               attendance={attendance}
@@ -1283,6 +1290,7 @@ function AppContent() {
               onEraseAll={handleEraseAll}
               onNotify={notify}
             />
+            </SettingsGate>
           )}
         </main>
 
