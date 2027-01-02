@@ -109,7 +109,8 @@ service cloud.firestore {
 
     function isValidAnnouncement(data) {
       return data.keys().hasAll(['schoolId', 'title', 'body', 'category', 'pinned', 'authorUid', 'authorName', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['schoolId', 'title', 'body', 'category', 'pinned', 'authorUid', 'authorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['schoolId', 'title', 'body', 'category', 'pinned', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'attachments'])
+        && (!('attachments' in data) || (data.attachments is list && data.attachments.size() <= 8))
         && isValidSchoolId(data.schoolId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
@@ -213,8 +214,18 @@ service cloud.firestore {
         && incoming().authorUid == existing().authorUid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'pinned', 'authorName', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'pinned', 'authorName', 'updatedAt', 'attachments']);
       allow delete: if isSchoolStaff() && isValidId(announcementId);
+    }
+
+    // ---------- /files/{pieceId} : pieces of attached files ----------
+    match /files/{pieceId} {
+      allow get: if isSchoolStaff();
+      allow create: if isSchoolStaff()
+        && incoming().keys().hasOnly(['schoolId', 'data'])
+        && incoming().schoolId == 'stk-bbeta'
+        && incoming().data is string && incoming().data.size() <= 750000;
+      allow delete: if isSchoolStaff();
     }
 
     // ---------- /meta/{docId} ----------
