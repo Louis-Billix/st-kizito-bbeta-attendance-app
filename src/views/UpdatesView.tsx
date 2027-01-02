@@ -1,10 +1,12 @@
 import {useMemo, useState, type FormEvent} from 'react';
 import {Megaphone, Pencil, Pin, Plus, Trash2} from 'lucide-react';
 import {Modal} from '../components/Modal';
+import {AttachmentList, MAX_FILE, MAX_ITEMS, removeFiles, saveFile} from '../components/Attachments';
 import {
   formatTimestamp,
   type Announcement,
   type AnnouncementCategory,
+  type Attachment,
 } from '../types';
 
 const CATEGORIES: readonly AnnouncementCategory[] = [
@@ -32,6 +34,7 @@ interface UpdatesViewProps {
     category: AnnouncementCategory;
     pinned: boolean;
     authorName: string;
+    attachments: Attachment[];
   }) => Promise<void>;
   onUpdate: (
     id: string,
@@ -41,6 +44,7 @@ interface UpdatesViewProps {
       category: AnnouncementCategory;
       pinned: boolean;
       authorName: string;
+      attachments: Attachment[];
     }
   ) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -65,7 +69,25 @@ export function UpdatesView({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
+  const [kept, setKept] = useState<Attachment[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [link, setLink] = useState('');
+
+  const addLink = () => {
+    const url = link.trim();
+    if (!/^https?:\/\/\S+$/i.test(url) || kept.length + files.length >= MAX_ITEMS) {
+      setFormError(`Links must start with https:// (up to ${MAX_ITEMS} items).`);
+      return;
+    }
+    setKept([...kept, {name: url.slice(0, 150), url}]);
+    setLink('');
+    setFormError('');
+  };
+
   const openNew = () => {
+    setKept([]);
+    setFiles([]);
+    setLink('');
     setEditing(null);
     setTitle('');
     setBody('');
@@ -77,6 +99,9 @@ export function UpdatesView({
   };
 
   const openEdit = (item: Announcement) => {
+    setKept(item.attachments ?? []);
+    setFiles([]);
+    setLink('');
     setEditing(item);
     setTitle(item.title);
     setBody(item.body);
@@ -116,15 +141,28 @@ export function UpdatesView({
       // ignore storage errors
     }
 
+    if (link.trim()) {
+      setFormError('Tap Add link first, or clear the link box.');
+      return;
+    }
+    if (files.length && !navigator.onLine) {
+      setFormError('Connect to the internet to attach files.');
+      return;
+    }
     setSaving(true);
+    const added: Attachment[] = [];
     try {
+      for (const f of files) added.push(await saveFile(f));
+      const attachments = [...kept, ...added];
       if (editing) {
-        await onUpdate(editing.id, {title: t, body: b, category, pinned, authorName: label});
+        await onUpdate(editing.id, {title: t, body: b, category, pinned, authorName: label, attachments});
+        void removeFiles((editing.attachments ?? []).filter((a) => !kept.includes(a)));
       } else {
-        await onPost({title: t, body: b, category, pinned, authorName: label});
+        await onPost({title: t, body: b, category, pinned, authorName: label, attachments});
       }
       setComposerOpen(false);
     } catch {
+      void removeFiles(added);
       setFormError('Could not save update. Please check your connection and try again.');
     } finally {
       setSaving(false);
@@ -136,6 +174,7 @@ export function UpdatesView({
     setSaving(true);
     try {
       await onDelete(confirmDelete.id);
+      void removeFiles(confirmDelete.attachments ?? []);
       setConfirmDelete(null);
     } finally {
       setSaving(false);
@@ -260,6 +299,7 @@ export function UpdatesView({
                 <p className="text-sm text-[#2c3e50] mt-2 whitespace-pre-wrap leading-relaxed">
                   {item.body}
                 </p>
+                <AttachmentList items={item.attachments} />
               </article>
             );
           })}
@@ -358,6 +398,36 @@ export function UpdatesView({
             <div className="text-[11px] text-[#6b7d8e] text-right mt-1 tabular-nums">
               {body.length}/2000
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-sm font-semibold">
+              Attach files or pictures (up to 5 MB each)
+              <input type="file" multiple className="block w-full mt-1 text-sm" onChange={(e) => {
+                const picked = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                if (picked.some((f) => f.size > MAX_FILE) || kept.length + files.length + picked.length > MAX_ITEMS) {
+                  setFormError(`Each file must be 5 MB or less, up to ${MAX_ITEMS} items.`);
+                } else {
+                  setFiles([...files, ...picked]);
+                  setFormError('');
+                }
+              }} />
+            </label>
+            <div className="flex gap-2">
+              <input type="url" aria-label="Link" placeholder="https://… link" value={link} onChange={(e) => setLink(e.target.value)}
+                className="flex-1 min-w-0 rounded-xl border border-[#9db3c4] px-3 py-2 text-sm" />
+              <button type="button" onClick={addLink} className="px-3 rounded-xl border border-[#c9d7e2] text-sm font-semibold">Add link</button>
+            </div>
+            {[...kept, ...files].map((a, n) => (
+              <div key={n} className="flex justify-between gap-2 text-sm">
+                <span className="break-all">{a.name}</span>
+                <button type="button" className="text-[#b3261e] font-semibold" onClick={() => {
+                  if (n < kept.length) setKept(kept.filter((_, k) => k !== n));
+                  else setFiles(files.filter((_, k) => k !== n - kept.length));
+                }}>Remove</button>
+              </div>
+            ))}
           </div>
 
           <div className="flex justify-end gap-2">
